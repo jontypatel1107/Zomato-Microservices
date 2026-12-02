@@ -3,9 +3,15 @@ require("dotenv").config();
 
 const express = require("express");
 const cors = require("cors");
+const {
+  connectRabbitMQ
+} = require("./rabbitmq/connection");
+
+const startConsumer = require("./rabbitmq/consumer");
 
 const connectDB = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
+const riderRoutes = require("./routes/riderRoutes");
 
 const app = express();
 
@@ -20,12 +26,16 @@ app.get("/health", (req, res) => {
 });
 
 app.use("/api/rider-auth", authRoutes);
+app.use("/api/riders", riderRoutes);
 
 const PORT = process.env.PORT || 5003;
 
 const startServer = async () => {
   try {
     await connectDB();
+
+    await connectRabbitMQ();
+    startConsumer();
 
     app.listen(PORT, () => {
       console.log(`Rider Service running on port ${PORT}`);
